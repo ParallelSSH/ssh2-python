@@ -66,6 +66,33 @@ Source distributions include a bundled ``libssh2`` which is used by default.
    python setup.py install
 
 
+Isolating OpenSSL in a Linux source build
+-----------------------------------------
+
+When no binary wheel is available for your Python version, building from
+source on Linux can link libssh2 to the same system ``libcrypto`` used by
+Python's ``ssl`` module. An OpenSSL error left by libssh2 can then affect
+a later TLS operation in the same thread. To give libssh2 its own copy
+of the library, build a wheel and use ``auditwheel repair`` before installing
+it.
+
+Install a C toolchain, CMake, and the development headers for Python,
+OpenSSL and zlib. In a virtual environment, start from an empty directory:
+
+.. code-block:: shell
+
+   python -m pip install 'auditwheel>=6.4' 'patchelf>=0.14.5'
+   python -m pip wheel --no-cache-dir --no-deps --no-binary=ssh2-python \
+       -w dist ssh2-python
+   auditwheel repair --plat auto dist/ssh2_python-*.whl -w wheelhouse
+   python -m pip install --force-reinstall wheelhouse/ssh2_python-*.whl
+
+The repaired wheel bundles the OpenSSL library from the build environment.
+Rebuild it to pick up updates to that library.
+If building for Python older than 3.9, install and run the repair tools in
+a separate Python 3.9+ environment.
+
+
 System library build
 ---------------------
 
